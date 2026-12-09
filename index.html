@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#101016">
+  <title>Tarareo</title>
+  <style>
+    :root {
+      --bg: #101016;
+      --card: #1b1b26;
+      --accent: #e5a93c;
+      --accent-glow: rgba(229, 169, 60, 0.35);
+      --ok: #38c172;
+      --err: #e05252;
+      --rec: #ff3b5c;
+      --text: #f4f4f8;
+      --muted: #9e9eb0;
+      --font-scale: 1.15;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      font-size: calc(16px * var(--font-scale));
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid #2e2e40;
+      border-radius: 24px;
+      padding: 22px 18px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.55em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.92em;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #13131c;
+      border: 1px solid #29293a;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.9em;
+      color: var(--muted);
+      margin-bottom: 14px;
+      line-height: 1.35;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .status.ok .dot { background: var(--ok); }
+    .status.live .dot { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .status.rec .dot { background: var(--rec); box-shadow: 0 0 12px var(--rec); }
+    .status.err .dot { background: var(--err); }
+
+    .display {
+      background: #12121a;
+      border: 1px solid #272736;
+      border-radius: 18px;
+      padding: 20px 14px;
+      margin-bottom: 14px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .display.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 24px var(--accent-glow);
+    }
+
+    .note {
+      font-size: 3.1em;
+      font-weight: 800;
+      line-height: 1.05;
+      margin-bottom: 6px;
+    }
+
+    .freq {
+      font-size: 0.95em;
+      color: var(--accent);
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meter {
+      width: 100%;
+      height: 8px;
+      background: #222230;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #ffd166);
+      transition: width 0.06s linear;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #15151f;
+      padding: 12px 14px;
+      border-radius: 12px;
+    }
+
+    label {
+      font-size: 0.92em;
+      color: var(--muted);
+    }
+
+    select, input[type="range"] {
+      accent-color: var(--accent);
+      background: #242433;
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9em;
+      max-width: 60%;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rec-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      padding: 14px;
+      font-size: 1em;
+      background: var(--accent);
+      color: #101016;
+    }
+
+    .btn-primary.stop {
+      background: var(--err);
+      color: #fff;
+    }
+
+    .btn-rec {
+      padding: 13px 10px;
+      font-size: 0.92em;
+      background: #2a1822;
+      color: #ff859b;
+      border: 1px solid var(--rec);
+    }
+
+    .btn-rec.recording {
+      background: var(--rec);
+      color: #fff;
+    }
+
+    .btn-save {
+      padding: 13px 10px;
+      font-size: 0.92em;
+      background: #193126;
+      color: #6ee7b7;
+      border: 1px solid var(--ok);
+    }
+
+    .btn-save:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .recording-box {
+      margin-top: 12px;
+      background: #14141d;
+      border: 1px solid #2b2b3d;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: left;
+    }
+
+    .recording-meta {
+      font-size: 0.85em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    audio {
+      width: 100%;
+      height: 38px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>🎷🎸🎻🎹 Tarareo</h1>
+    <p class="subtitle">Tararea y escucha saxofón, guitarra, violín o piano</p>
+
+    <div class="status" id="statusBox">
+      <span class="dot"></span>
+      <span id="statusText">Listo para activar el micrófono</span>
+    </div>
+
+    <div class="display" id="displayBox">
+      <div class="note" id="noteOut">--</div>
+      <div class="freq" id="freqOut">0 Hz</div>
+      <div class="meter">
+        <div class="meter-bar" id="meterBar"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="row">
+        <label for="instrumentSelect">Instrumento</label>
+        <select id="instrumentSelect">
+          <option value="sax">🎷 Saxofón</option>
+          <option value="guitar">🎸 Guitarra</option>
+          <option value="violin">🎻 Violín</option>
+          <option value="piano">🎹 Piano</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label for="fontSizeSelect">Tamaño de letra</label>
+        <select id="fontSizeSelect">
+          <option value="1">Normal</option>
+          <option value="1.15" selected>Grande</option>
+          <option value="1.3">Muy grande</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label for="octaveSelect">Octava</label>
+        <select id="octaveSelect">
+          <option value="0.5">1 octava abajo</option>
+          <option value="1" selected>Tono natural</option>
+          <option value="2">1 octava arriba</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label for="sensRange">Sensibilidad</label>
+        <input type="range" id="sensRange" min="0.004" max="0.06" step="0.002" value="0.012">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" id="startBtn" type="button">Activar micrófono y tararear</button>
+
+      <div class="rec-row">
+        <button class="btn-rec" id="recBtn" type="button">⏺ Grabar</button>
+        <button class="btn-save" id="saveBtn" type="button" disabled>💾 Guardar audio</button>
+      </div>
+    </div>
+
+    <div class="recording-box" id="recordingBox" style="display: none;">
+      <div class="recording-meta">
+        <span id="recInfo">Sin grabación aún</span>
+        <span id="recTimer">00:00</span>
+      </div>
+      <audio id="audioPreview" controls></audio>
+    </div>
+  </div>
+
+  <script>
+    const NOTE_STRINGS = ["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
+
+    let audioCtx = null;
+    let analyser = null;
+    let recordDest = null;
+    let micStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordedBlob = null;
+    let recordedUrl = null;
+    let isRecording = false;
+    let recStartTime = 0;
+    let recTimerInterval = null;
+    let isRunning = false;
+    let rafId = null;
+    let lastMidi = null;
+    let lastTriggerTime = 0;
+    let synthNodes = null;
+
+    const statusBox = document.getElementById("statusBox");
+    const statusText = document.getElementById("statusText");
+    const displayBox = document.getElementById("displayBox");
+    const noteOut = document.getElementById("noteOut");
+    const freqOut = document.getElementById("freqOut");
+    const meterBar = document.getElementById("meterBar");
+    const instrumentSelect = document.getElementById("instrumentSelect");
+    const fontSizeSelect = document.getElementById("fontSizeSelect");
+    const octaveSelect = document.getElementById("octaveSelect");
+    const sensRange = document.getElementById("sensRange");
+    const startBtn = document.getElementById("startBtn");
+    const recBtn = document.getElementById("recBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const recordingBox = document.getElementById("recordingBox");
+    const recInfo = document.getElementById("recInfo");
+    const recTimer = document.getElementById("recTimer");
+    const audioPreview = document.getElementById("audioPreview");
+
+    fontSizeSelect.addEventListener("change", () => {
+      document.documentElement.style.setProperty("--font-scale", String(fontSizeSelect.value));
+    });
+
+    function setStatus(kind, msg) {
+      statusBox.className = "status" + (kind ? " " + kind : "");
+      statusText.textContent = msg;
+    }
+
+    function freqToNote(freq) {
+      const noteNum = 12 * (Math.log(freq / 440) / Math.log(2));
+      const midi = Math.round(noteNum) + 69;
+      const name = NOTE_STRINGS[((midi % 12) + 12) % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      const exactFreq = 440 * Math.pow(2, (midi - 69) / 12);
+      return { name: `${name}${octave}`, midi, exactFreq };
+    }
+
+    function autoCorrelate(buf, sampleRate) {
+      let size = buf.length;
+      let rms = 0;
+      for (let i = 0; i < size; i++) rms += buf[i] * buf[i];
+      rms = Math.sqrt(rms / size);
+      if (rms < parseFloat(sensRange.value)) return { freq: -1, rms };
+
+      let r1 = 0, r2 = size - 1, thres = 0.2;
+      for (let i = 0; i < size / 2; i++) {
+        if (Math.abs(buf[i]) < thres) { r1 = i; break; }
+      }
+      for (let i = 1; i < size / 2; i++) {
+        if (Math.abs(buf[size - i]) < thres) { r2 = size - i; break; }
+      }
+
+      buf = buf.slice(r1, r2);
+      size = buf.length;
+      if (size < 2) return { freq: -1, rms };
+
+      const c = new Array(size).fill(0);
+      for (let i = 0; i < size; i++) {
+        for (let j = 0; j < size - i; j++) c[i] += buf[j] * buf[j + i];
+      }
+
+      let d = 0;
+      while (d < size - 1 && c[d] > c[d + 1]) d++;
+
+      let maxVal = -1, maxPos = -1;
+      for (let i = d; i < size; i++) {
+        if (c[i] > maxVal) { maxVal = c[i]; maxPos = i; }
+      }
+
+      let t0 = maxPos;
+      if (t0 <= 0 || t0 >= size - 1) return { freq: -1, rms };
+
+      const x1 = c[t0 - 1], x2 = c[t0], x3 = c[t0 + 1];
+      const a = (x1 + x3 - 2 * x2) / 2;
+      const b = (x3 - x1) / 2;
+      if (a) t0 = t0 - b / (2 * a);
+
+      if (!t0 || t0 <= 0) return { freq: -1, rms };
+      return { freq: sampleRate / t0, rms };
+    }
+
+    function connectToOutputs(node) {
+      node.connect(audioCtx.destination);
+      if (recordDest) node.connect(recordDest);
+    }
+
+    function createContinuousSynth() {
+      const carrier = audioCtx.createOscillator();
+      const mod = audioCtx.createOscillator();
+      const modGain = audioCtx.createGain();
+      const vib = audioCtx.createOscillator();
+      const vibGain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      const outGain = audioCtx.createGain();
+
+      carrier.type = "sawtooth";
+      mod.type = "sine";
+      modGain.gain.value = 65;
+
+      vib.type = "sine";
+      vib.frequency.value = 5.4;
+      vibGain.gain.value = 3.5;
+
+      filter.type = "lowpass";
+      filter.frequency.value = 1150;
+      filter.Q.value = 2.6;
+
+      outGain.gain.value = 0;
+
+      vib.connect(vibGain);
+      vibGain.connect(carrier.frequency);
+      mod.connect(modGain);
+      modGain.connect(carrier.frequency);
+      carrier.connect(filter);
+      filter.connect(outGain);
+      connectToOutputs(outGain);
+
+      carrier.start();
+      mod.start();
+      vib.start();
+
+      return { carrier, mod, vib, vibGain, filter, outGain };
+    }
+
+    function applyContinuousProfile(instrument, freq, rms, now) {
+      if (instrument === "sax") {
+        synthNodes.carrier.type = "sawtooth";
+        synthNodes.vib.frequency.setTargetAtTime(5.2, now, 0.04);
+        synthNodes.vibGain.gain.setTargetAtTime(3.2, now, 0.04);
+        synthNodes.carrier.frequency.setTargetAtTime(freq, now, 0.03);
+        synthNodes.mod.frequency.setTargetAtTime(freq * 2, now, 0.03);
+        synthNodes.filter.type = "lowpass";
+        synthNodes.filter.Q.setTargetAtTime(2.6, now, 0.04);
+        synthNodes.filter.frequency.setTargetAtTime(750 + Math.min(rms * 9000, 2200), now, 0.05);
+        synthNodes.outGain.gain.setTargetAtTime(Math.min(rms * 3.5, 0.65), now, 0.04);
+      } else if (instrument === "violin") {
+        synthNodes.carrier.type = "sawtooth";
+        synthNodes.vib.frequency.setTargetAtTime(6.1, now, 0.04);
+        synthNodes.vibGain.gain.setTargetAtTime(5.5, now, 0.04);
+        synthNodes.carrier.frequency.setTargetAtTime(freq, now, 0.035);
+        synthNodes.mod.frequency.setTargetAtTime(freq * 1.5, now, 0.035);
+        synthNodes.filter.type = "bandpass";
+        synthNodes.filter.Q.setTargetAtTime(1.45, now, 0.04);
+        synthNodes.filter.frequency.setTargetAtTime(680 + Math.min(rms * 7500, 1800), now, 0.05);
+        synthNodes.outGain.gain.setTargetAtTime(Math.min(rms * 3.8, 0.7), now, 0.05);
+      }
+    }
+
+    function triggerPluckOrKey(freq, rms, instrument) {
+      const now = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+      const vel = Math.min(Math.max(rms * 4.2, 0.08), 0.65);
+
+      if (instrument === "piano") {
+        osc1.type = "triangle";
+        osc2.type = "sine";
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 2, now);
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(Math.min(1200 + rms * 10000, 3800), now);
+        filter.frequency.exponentialRampToValueAtTime(320, now + 0.65);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vel, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.75);
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        connectToOutputs(gain);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.78);
+        osc2.stop(now + 0.78);
+      } else {
+        osc1.type = "triangle";
+        osc2.type = "sawtooth";
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 1.003, now);
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(Math.min(1650 + rms * 9500, 3100), now);
+        filter.frequency.exponentialRampToValueAtTime(280, now + 0.58);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vel * 0.9, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.64);
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        connectToOutputs(gain);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.68);
+        osc2.stop(now + 0.68);
+      }
+    }
+
+    function formatDuration(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(Math.floor(sec % 60)).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startRecording() {
+      if (!isRunning || !recordDest) {
+        setStatus("err", "Primero activa el micrófono para grabar.");
+        return;
+      }
+      recordedChunks = [];
+      recordedBlob = null;
+      saveBtn.disabled = true;
+
+      let options = {};
+      if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) options = { mimeType: "audio/webm;codecs=opus" };
+      else if (MediaRecorder.isTypeSupported("audio/webm")) options = { mimeType: "audio/webm" };
+      else if (MediaRecorder.isTypeSupported("audio/mp4")) options = { mimeType: "audio/mp4" };
+
+      try {
+        mediaRecorder = new MediaRecorder(recordDest.stream, options);
+      } catch (e) {
+        mediaRecorder = new MediaRecorder(recordDest.stream);
+      }
+
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const mime = mediaRecorder.mimeType || "audio/webm";
+        recordedBlob = new Blob(recordedChunks, { type: mime });
+        if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+        recordedUrl = URL.createObjectURL(recordedBlob);
+        audioPreview.src = recordedUrl;
+        recordingBox.style.display = "block";
+        const instLabel = instrumentSelect.options[instrumentSelect.selectedIndex].text;
+        recInfo.textContent = `Grabación lista (${instLabel})`;
+        saveBtn.disabled = false;
+        setStatus("ok", "Grabación lista.");
+      };
+
+      mediaRecorder.start(250);
+      isRecording = true;
+      recStartTime = Date.now();
+      recTimer.textContent = "00:00";
+      recordingBox.style.display = "block";
+      const instLabel = instrumentSelect.options[instrumentSelect.selectedIndex].text;
+      recInfo.textContent = `Grabando en ${instLabel}...`;
+      recBtn.textContent = "⏹ Detener";
+      recBtn.classList.add("recording");
+      setStatus("rec", `Grabando en ${instLabel}`);
+
+      recTimerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - recStartTime) / 1000);
+        recTimer.textContent = formatDuration(elapsed);
+      }, 500);
+    }
+
+    function stopRecording() {
+      if (!isRecording) return;
+      isRecording = false;
+      clearInterval(recTimerInterval);
+      recTimerInterval = null;
+      recBtn.textContent = "⏺ Grabar";
+      recBtn.classList.remove("recording");
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+    }
+
+    function saveRecording() {
+      if (!recordedBlob) return;
+      const mime = recordedBlob.type || "audio/webm";
+      const ext = mime.includes("mp4") ? "m4a" : "webm";
+      const instName = instrumentSelect.value;
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      const filename = `tarareo-${instName}-${stamp}.${ext}`;
+      const link = document.createElement("a");
+      link.href = recordedUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setStatus("ok", `Guardado como ${filename}`);
+    }
+
+    function loop() {
+      if (!isRunning) return;
+      const buf = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(buf);
+      const { freq, rms } = autoCorrelate(buf, audioCtx.sampleRate);
+      const now = audioCtx.currentTime;
+      const nowMs = performance.now();
+
+      meterBar.style.width = `${Math.min(Math.max(rms * 500, 0), 100)}%`;
+      const inst = instrumentSelect.value;
+
+      if (freq > 75 && freq < 900) {
+        const targetFreq = freq * parseFloat(octaveSelect.value);
+        const info = freqToNote(targetFreq);
+        noteOut.textContent = info.name;
+        freqOut.textContent = `${Math.round(targetFreq)} Hz`;
+        displayBox.classList.add("active");
+
+        if (inst === "sax" || inst === "violin") {
+          applyContinuousProfile(inst, info.exactFreq, rms, now);
+        } else {
+          synthNodes.outGain.gain.setTargetAtTime(0, now, 0.04);
+          if (info.midi !== lastMidi && (nowMs - lastTriggerTime > 110)) {
+            triggerPluckOrKey(info.exactFreq, rms, inst);
+            lastMidi = info.midi;
+            lastTriggerTime = nowMs;
+          }
+        }
+      } else {
+        displayBox.classList.remove("active");
+        lastMidi = null;
+        if (synthNodes) synthNodes.outGain.gain.setTargetAtTime(0, now, 0.06);
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    async function start() {
+      try {
+        setStatus("live", "Activando micrófono...");
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") await audioCtx.resume();
+
+        const src = audioCtx.createMediaStreamSource(micStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        src.connect(analyser);
+
+        recordDest = audioCtx.createMediaStreamDestination();
+        synthNodes = createContinuousSynth();
+        isRunning = true;
+        startBtn.textContent = "Detener micrófono";
+        startBtn.classList.add("stop");
+        setStatus("live", "Escuchando — tararea ahora");
+        loop();
+      } catch (e) {
+        setStatus("err", "No se pudo activar el micrófono. Verifica el permiso en Ajustes.");
+      }
+    }
+
+    function stop() {
+      if (isRecording) stopRecording();
+      isRunning = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      if (audioCtx) {
+        audioCtx.close();
+        audioCtx = null;
+      }
+      recordDest = null;
+      synthNodes = null;
+      lastMidi = null;
+
+      startBtn.textContent = "Activar micrófono y tararear";
+      startBtn.classList.remove("stop");
+      displayBox.classList.remove("active");
+      noteOut.textContent = "--";
+      freqOut.textContent = "0 Hz";
+      meterBar.style.width = "0%";
+      setStatus("ok", "Micrófono detenido");
+    }
+
+    startBtn.addEventListener("click", () => { if (!isRunning) start(); else stop(); });
+    recBtn.addEventListener("click", () => { if (!isRecording) startRecording(); else stopRecording(); });
+    saveBtn.addEventListener("click", saveRecording);
+    document.addEventListener("visibilitychange", () => { if (document.hidden && isRunning) stop(); });
+  </script>
+</body>
+</html>
